@@ -16,7 +16,8 @@ function getContext() {
   context.lineCap = 'round';
   context.lineJoin = 'round';
   context.lineWidth = drawMode === 'erase' ? 16 : 4;
-  context.strokeStyle = drawMode === 'erase' ? '#0b1020' : dom.drawColor.value;
+  context.globalCompositeOperation = drawMode === 'erase' ? 'destination-out' : 'source-over';
+  context.strokeStyle = dom.drawColor.value;
   return context;
 }
 

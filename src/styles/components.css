@@ -54,6 +54,7 @@
 
 .mode-card h3 {
   margin: 0 0 8px;
+  color: var(--text-main);
 }
 
 .mode-card p,

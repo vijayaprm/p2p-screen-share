@@ -3,10 +3,15 @@ import { appEvents, dom, showToast, state } from '../lib/utils.js';
 function renderMessage({ sender, text, peerId, tone }) {
   const item = document.createElement('div');
   item.className = `chat-message ${tone}`;
-  item.innerHTML = `
-    <span class="chat-message-meta">${sender}${peerId ? ` • ${peerId}` : ''}</span>
-    <p>${text}</p>
-  `;
+
+  const meta = document.createElement('span');
+  meta.className = 'chat-message-meta';
+  meta.textContent = `${sender}${peerId ? ` • ${peerId}` : ''}`;
+
+  const body = document.createElement('p');
+  body.textContent = text;
+
+  item.append(meta, body);
   dom.viewerChatLog.appendChild(item);
   dom.viewerChatLog.scrollTop = dom.viewerChatLog.scrollHeight;
 }

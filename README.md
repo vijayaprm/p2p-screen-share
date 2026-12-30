@@ -1,71 +1,62 @@
 # InfinityCast
 
-Live demo: [vijayaprm.github.io/p2p-screen-share](https://vijayaprm.github.io/p2p-screen-share/)
+Share your screen from one browser to another, with no account, no install and no application server.
 
-InfinityCast is a browser-to-browser screen sharing app that uses manual WebRTC signaling instead of a dedicated signaling server. A host generates a share key, a viewer responds with a return key, and the stream connects directly between both browsers.
+**[Try the live demo](https://vijayaprm.github.io/p2p-screen-share/)**
+
+![InfinityCast streaming an editor window, with chat and the viewer list open](screenshot.png)
+
+## Why
+
+Most screen sharing tools need a signaling server to introduce the two browsers to each other. InfinityCast replaces that server with copy and paste. The host sends a key over any channel they already use, the viewer sends one back, and WebRTC connects the browsers directly. The whole app is static files, so it runs on GitHub Pages.
 
 ## Features
 
-- Direct peer-to-peer screen streaming with no account system or backend
-- Manual host/viewer key exchange flow for local or out-of-band sharing
-- Invite flow for adding additional viewers during an active host session
-- In-stream chat over WebRTC data channels
-- Annotation overlay with draw, erase, color, and clear controls
-- Diagnostics console for connection and runtime troubleshooting
+- Direct peer-to-peer video over WebRTC, with optional shared audio
+- Several viewers at once, each on their own connection
+- Invite links that fill in the host key for the viewer
+- Two-way chat between the host and each viewer over data channels
+- Drawing tools on the host's own view
+- A built-in diagnostics console that shows connection events
 
-## Architecture
+## How it works
 
-The app is now organized into focused modules:
+```mermaid
+sequenceDiagram
+    participant H as Host browser
+    participant V as Viewer browser
+    H->>H: Capture screen, create offer, gather ICE candidates
+    H-->>V: Host key (sent by chat, email or invite link)
+    V->>V: Apply offer, create answer
+    V-->>H: Response key (sent back the same way)
+    H->>V: Direct WebRTC stream and chat channel
+```
 
-- `src/main.js`: bootstraps the app and shared diagnostics
-- `src/lib/`: signaling helpers, RTC setup, and shared UI/state utilities
-- `src/features/`: host flow, viewer flow, stream controls, invite modal, chat, and annotations
-- `src/styles/`: split CSS for layout, stream UI, chat, modal, diagnostics, and responsive behavior
+A key is the WebRTC session description plus a peer ID, compressed with the browser's `CompressionStream` and encoded as URL-safe Base64. The app waits for ICE candidates before it creates the key, so one exchange in each direction is enough.
 
-## Development
+| Path | What it holds |
+| --- | --- |
+| `src/lib/signaling.js` | Encoding and decoding session keys |
+| `src/lib/rtc.js` | Peer connections, data channels, ICE gathering |
+| `src/features/` | Host, viewer, invites, chat, stream controls, annotations |
+
+It is plain JavaScript modules and CSS built with Vite, with no runtime dependencies.
+
+## Run it locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Build the production bundle with:
+`npm run build` creates the production build in `dist/`. Pushes to `main` run the GitHub Pages workflow in `.github/workflows/deploy-pages.yml`.
 
-```bash
-npm run build
-```
+## Limitations
 
-The Vite config is set up with `base: /p2p-screen-share/` so the built app is ready for GitHub Pages-style hosting under the repository path.
+- There is no TURN relay, so a connection can fail when both people are behind strict firewalls or NATs. Public Google STUN servers are used to find a route.
+- The host uploads one stream per viewer, so it suits small groups.
+- Annotations are only visible to the host and are not sent to viewers yet.
 
-## GitHub Pages Deployment
+## License
 
-This project must be deployed from the Vite build output, not from the raw repository root files.
-
-- The source `index.html` is only for Vite development.
-- GitHub Pages should publish the built `dist/` bundle.
-- A workflow is included at `.github/workflows/deploy-pages.yml` to build and deploy automatically on pushes to `main`.
-- A fallback branch-based publish path is also available through `npm run build:pages`, which writes the built site to `docs/`.
-
-In the repository settings, set Pages to use `GitHub Actions` as the source. If Pages is currently serving from the branch root, you will get unstyled HTML because the raw `src/main.js` and CSS module imports are not browser-ready without Vite.
-
-If you prefer branch-based Pages instead of Actions:
-
-1. Run `npm run build:pages`
-2. Commit the generated `docs/` folder
-3. In GitHub Pages settings, choose `Deploy from a branch`
-4. Select `main` and the `/docs` folder
-
-Do not publish from the branch root.
-
-## Connection Flow
-
-1. The host captures a screen, window, or tab and generates a host key.
-2. The viewer pastes the host key and generates a response key.
-3. The host pastes the response key to finish the direct WebRTC handshake.
-4. Once connected, the stream screen enables chat, fullscreen, annotations, and host-side invite management.
-
-## Notes
-
-- Chat is carried over WebRTC data channels, so it becomes available only after the peer connection is established.
-- Annotation controls are local browser overlays today. They do not yet synchronize between peers.
-- The `deploy` script currently performs the production build and is ready to be extended for your preferred hosting workflow.
+[MIT](LICENSE)

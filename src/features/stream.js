@@ -1,4 +1,4 @@
-import { appEvents, dom, resetApp, showToast, state } from '../lib/utils.js';
+import { appEvents, dom, removePeerConnection, resetApp, showToast, state } from '../lib/utils.js';
 
 function fullscreenMarkup(isActive) {
   if (isActive) {
@@ -34,19 +34,22 @@ function renderViewerList() {
     card.className = 'viewer-card';
     card.innerHTML = `
       <div class="viewer-info">
-        <span class="viewer-id">${peerId}</span>
+        <span class="viewer-id"></span>
         <span class="viewer-status ${isConnected ? 'connected' : 'connecting'}">
           <span class="status-dot"></span>
           ${isConnected ? 'Connected' : 'Connecting'}
         </span>
       </div>
-      <button class="btn-disconnect-viewer" type="button" data-peer-id="${peerId}">
+      <button class="btn-disconnect-viewer" type="button">
         Disconnect
       </button>
     `;
 
+    card.querySelector('.viewer-id').textContent = peerId;
     card.querySelector('button').addEventListener('click', () => {
       pc.close();
+      // Closing a connection locally does not fire connectionstatechange.
+      removePeerConnection(peerId);
       showToast(`Disconnected ${peerId}.`, 'info');
     });
 
